@@ -1,0 +1,58 @@
+name: CSPOWER AccuracyFix 1.1.2 - Goad
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    container:
+      image: almalinux:9
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Instalare dependinte
+        run: |
+          dnf -y --enablerepo=crb install \
+            git gcc gcc-c++ make binutils file \
+            glibc-devel.i686 libgcc.i686 \
+            libstdc++-devel.i686 libstdc++-static.i686
+
+      - name: Descarcare AccuracyFix 1.1.2
+        run: |
+          git clone https://github.com/EVOLCORE/AccuracyFix.git source
+          cd source
+          git checkout --detach 87b5d93b4d91d9c188e9b8546ce42a5b26edbf8e
+
+      - name: Compilare AlmaLinux 9 i386
+        run: |
+          cd source/AccuracyFix
+          make all
+
+      - name: Verificare modul
+        run: |
+          mkdir -p output
+          cp source/AccuracyFix/Release/accuracyfix_mm.so output/
+          cp source/LICENSE output/
+          cd output
+          file accuracyfix_mm.so
+          readelf -h accuracyfix_mm.so | grep "ELF32"
+          readelf -h accuracyfix_mm.so | grep "Intel 80386"
+          strings accuracyfix_mm.so > symbols.txt
+          grep -Fx "af_distance_all" symbols.txt
+          grep -Fx "af_accuracy_all" symbols.txt
+          grep -Fx "af_recoil_all" symbols.txt
+
+      - name: Descarcare modul final
+        uses: actions/upload-artifact@v4
+        with:
+          name: CSPOWER-AccuracyFix-1.1.2-Goad
+          path: output/
+          if-no-files-found: error
