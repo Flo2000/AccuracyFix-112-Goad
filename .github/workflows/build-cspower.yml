@@ -31,9 +31,23 @@ jobs:
           cd source
           git checkout --detach 87b5d93b4d91d9c188e9b8546ce42a5b26edbf8e
 
-      - name: Compilare AlmaLinux 9 i386
+            - name: Compilare AlmaLinux 9 i386
         run: |
+          HEADER=$(rpm -ql libstdc++-devel.i686 | grep '/bits/c++config\.h$')
+
+          test -f "$HEADER"
+
+          INCLUDE32=$(dirname "$(dirname "$HEADER")")
+
+          export CPATH="$INCLUDE32${CPATH:+:$CPATH}"
+
+          echo "C++ i386 header: $HEADER"
+          echo "C++ i386 include: $INCLUDE32"
+
+          printf '#include <string>\n' | g++ -m32 -x c++ -E - > /dev/null
+
           cd source/AccuracyFix
+
           make all
 
       - name: Verificare modul
