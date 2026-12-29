@@ -22,7 +22,8 @@ jobs:
         run: |
           dnf -y --enablerepo=crb install \
             git gcc gcc-c++ make binutils file \
-            glibc-devel.i686 libgcc.i686 \
+            glibc.i686 glibc-devel.i686 \
+            libgcc.i686 libstdc++.i686 \
             libstdc++-devel.i686 libstdc++-static.i686
 
       - name: Descarcare AccuracyFix 1.1.2
@@ -31,7 +32,7 @@ jobs:
           cd source
           git checkout --detach 87b5d93b4d91d9c188e9b8546ce42a5b26edbf8e
 
-            - name: Compilare AlmaLinux 9 i386
+      - name: Compilare AlmaLinux 9 i386
         run: |
           HEADER=$(rpm -ql libstdc++-devel.i686 | grep '/bits/c++config\.h$')
 
@@ -55,14 +56,21 @@ jobs:
           mkdir -p output
           cp source/AccuracyFix/Release/accuracyfix_mm.so output/
           cp source/LICENSE output/
+
           cd output
+
           file accuracyfix_mm.so
+
           readelf -h accuracyfix_mm.so | grep "ELF32"
           readelf -h accuracyfix_mm.so | grep "Intel 80386"
+
           strings accuracyfix_mm.so > symbols.txt
+
           grep -Fx "af_distance_all" symbols.txt
           grep -Fx "af_accuracy_all" symbols.txt
           grep -Fx "af_recoil_all" symbols.txt
+
+          sha256sum accuracyfix_mm.so > SHA256.txt
 
       - name: Descarcare modul final
         uses: actions/upload-artifact@v4
